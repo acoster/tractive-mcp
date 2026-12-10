@@ -1,0 +1,36 @@
+[project]
+name = "tractive-mcp"
+version = "0.1.0"
+description = "MCP server for Tractive GPS pet trackers — live location, history, activity/wellness, and tracker controls"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "aiotractive>=2.1.0",
+    "mcp>=2.0.0",
+]
+
+[project.scripts]
+tractive-mcp = "tractive_mcp.server:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tractive_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
