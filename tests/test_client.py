@@ -163,6 +163,10 @@ async def test_history_health_geofences_and_controls() -> None:
     assert health["health_available"] is True
     assert health["activity"]["goal_progress_pct"] == 75.0
     assert health["sleep"]["minutes_night_sleep"] == 480
+    assert "raw" not in health
+
+    health_raw = await svc.get_health_overview("Byte", include_raw=True)
+    assert "raw" in health_raw
 
     fences = await svc.get_geofences("Byte")
     assert fences["count"] == 1

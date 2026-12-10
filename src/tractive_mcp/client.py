@@ -214,11 +214,14 @@ class TractiveService:
         client = await self._get_client()
         tracker = client.tracker(trackable.tracker_id)
 
-        pos_report, hw_info, tracker_details = await asyncio.gather(
-            tracker.pos_report(),
-            tracker.hw_info(),
-            tracker.details(),
-        )
+        pos_report = await tracker.pos_report()
+        hw_info = await tracker.hw_info()
+        # Reuse recently fetched tracker details to avoid extra API calls & 429 bursts.
+        if (time.monotonic() - self._trackables_fetched_at) < 60.0 and trackable.tracker_details:
+            tracker_details = trackable.tracker_details
+        else:
+            tracker_details = await tracker.details()
+            trackable.tracker_details = tracker_details
 
         latlong = pos_report.get("latlong")
         lat: float | None = None
@@ -268,10 +271,9 @@ class TractiveService:
         client = await self._get_client()
         tracker = client.tracker(trackable.tracker_id)
 
-        details, hw_info = await asyncio.gather(
-            tracker.details(),
-            tracker.hw_info(),
-        )
+        details = await tracker.details()
+        trackable.tracker_details = details
+        hw_info = await tracker.hw_info()
         return {
             "pet_id": trackable.pet_id,
             "pet_name": trackable.name,
@@ -338,7 +340,10 @@ class TractiveService:
         }
 
     async def get_health_overview(
-        self, pet_or_tracker_id: str | None = None
+        self,
+        pet_or_tracker_id: str | None = None,
+        *,
+        include_raw: bool = False,
     ) -> dict[str, Any]:
         """Get activity, sleep, rest, and health alerts/metrics for a pet."""
         trackable = await self.resolve_trackable(pet_or_tracker_id)
@@ -372,11 +377,12 @@ class TractiveService:
             else None
         )
 
-        return {
+        result: dict[str, Any] = {
             "pet_id": trackable.pet_id,
             "pet_name": trackable.name,
             "tracker_id": trackable.tracker_id,
             "health_available": True,
+            "activity_data_synced_at": raw.get("activityDataSyncedAt"),
             "weight_grams": weight_g,
             "weight_kg": round(weight_g / 1000.0, 2) if weight_g is not None else None,
             "activity": {
@@ -396,8 +402,11 @@ class TractiveService:
                 "resting_heart_rate": raw.get("restingHeartRate"),
                 "resting_respiratory_rate": raw.get("restingRespiratoryRate"),
             },
-            "raw": raw,
+            "health_alerts": raw.get("healthAlerts"),
         }
+        if include_raw:
+            result["raw"] = raw
+        return result
 
     async def get_geofences(
         self, pet_or_tracker_id: str | None = None

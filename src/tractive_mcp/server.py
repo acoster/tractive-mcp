@@ -162,13 +162,17 @@ def create_server(service: TractiveService | None = None) -> MCPServer:
         title="Get Health & Activity Overview",
         annotations=READ_ONLY_ANNOTATIONS,
     )
-    async def get_health_overview(pet: str | None = None) -> str:
-        """Get a pet's daily activity, sleep, rest, weight, and health indicators (bark, scratch, heart/respiratory rate).
+    async def get_health_overview(
+        pet: str | None = None,
+        include_raw: bool = False,
+    ) -> str:
+        """Get a pet's daily activity, sleep, rest, weight, health alerts, and health indicators.
 
         Args:
             pet: Pet name (case-insensitive), pet_id, or tracker_id. Optional if only one pet exists.
+            include_raw: Include the full raw Tractive APS health payload (including stateTimeline).
         """
-        return await _run_tool(svc.get_health_overview(pet))
+        return await _run_tool(svc.get_health_overview(pet, include_raw=include_raw))
 
     @mcp.tool(
         title="Get Virtual Fences (Geofences)",
