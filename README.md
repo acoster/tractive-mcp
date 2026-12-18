@@ -108,3 +108,7 @@ uv sync
 uv run pytest -v
 uv run ruff check src tests
 ```
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
